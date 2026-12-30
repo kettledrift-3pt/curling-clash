@@ -5,6 +5,7 @@
  *   sweep  : brushed-ice swish while sweeping
  *   chime  : little two-note jingle when an end is scored
  * Audio starts on the first user gesture (browser autoplay policy).
+ * Master volume is capped so the rumble never drowns the clack of a takeout.
  */
 'use strict';
 var CURL = window.CURL || {};
@@ -46,7 +47,7 @@ CURL.Audio = {
   update: function (stoneSpeed, sweepIntensity) {
     if (!this.ctx) return;
     var t = this.ctx.currentTime;
-    var rumble = this.muted ? 0 : Math.min(0.16, stoneSpeed * 0.035);
+    var rumble = this.muted ? 0 : Math.min(0.13, stoneSpeed * 0.03);
     var sweep = this.muted ? 0 : sweepIntensity * 0.10;
     this.rumbleGain.gain.setTargetAtTime(rumble, t, 0.08);
     this.sweepGain.gain.setTargetAtTime(sweep, t, 0.05);
