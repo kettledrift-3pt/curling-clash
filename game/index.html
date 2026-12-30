@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Curling Clash — HTML5 Curling</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #1d3a5f 0%, #0b1626 55%, #060d18 100%);
+    color: #eaf2fb; display: flex; flex-direction: column; align-items: center;
+    min-height: 100%; padding: 10px 12px 14px; user-select: none; -webkit-user-select: none;
+  }
+  header { width: 100%; max-width: 1240px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 26px; letter-spacing: .5px; font-weight: 800; }
+  h1 .ice { color: #7fd4ff; }
+  .sub { color: #9db8d2; font-size: 13px; }
+  .spacer { flex: 1; }
+  button {
+    background: #16324f; color: #eaf2fb; border: 1px solid #2c587f; border-radius: 8px;
+    padding: 7px 14px; font-size: 14px; cursor: pointer; transition: background .15s;
+  }
+  button:hover { background: #1e4568; }
+  button.active { background: #b3232a; border-color: #e04850; }
+  #scoreboard {
+    width: 100%; max-width: 1240px; margin-top: 10px; background: rgba(13,30,50,.82);
+    border: 1px solid #24486b; border-radius: 12px; padding: 8px 14px;
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    box-shadow: 0 6px 24px rgba(0,0,0,.35);
+  }
+  table.ends { border-collapse: collapse; font-size: 13px; }
+  table.ends th, table.ends td {
+    border: 1px solid #24486b; padding: 3px 9px; text-align: center; min-width: 34px;
+  }
+  table.ends th { color: #9db8d2; font-weight: 600; background: rgba(255,255,255,.03); }
+  table.ends td.total { font-weight: 800; font-size: 16px; background: rgba(127,212,255,.10); }
+  table.ends td.cur { outline: 2px solid #7fd4ff; outline-offset: -2px; }
+  .teamname { font-weight: 700; text-align: left !important; white-space: nowrap; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px;
+         box-shadow: inset -2px -2px 3px rgba(0,0,0,.45), inset 2px 2px 3px rgba(255,255,255,.5); }
+  .dot.red { background: #d7263d; } .dot.yellow { background: #f2c618; }
+  #status { font-size: 15px; font-weight: 600; }
+  #status .turn-red { color: #ff8b96; } #status .turn-yellow { color: #ffd94d; }
+  .stones-left { font-size: 13px; color: #c6d9ec; white-space: nowrap; }
+  .stones-left .pip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 1.5px;
+                      vertical-align: -1px; border: 1px solid rgba(0,0,0,.4); }
+  .pip.red { background: #d7263d; } .pip.yellow { background: #f2c618; } .pip.spent { background: #33475e; opacity: .45; }
+  #wrap { width: 100%; max-width: 1240px; margin-top: 10px; position: relative; }
+  canvas {
+    width: 100%; display: block; border-radius: 14px; border: 1px solid #2c587f;
+    box-shadow: 0 14px 44px rgba(0,0,0,.5); touch-action: none; cursor: crosshair; background: #dceef8;
+  }
+  #hud {
+    width: 100%; max-width: 1240px; margin-top: 10px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    background: rgba(13,30,50,.82); border: 1px solid #24486b; border-radius: 12px; padding: 10px 14px;
+  }
+  #powerWrap { flex: 1; min-width: 220px; }
+  #powerLabel { font-size: 12px; color: #9db8d2; display: flex; justify-content: space-between; margin-bottom: 4px; }
+  #powerBar { height: 16px; border-radius: 8px; background: #0a1a2c; border: 1px solid #2c587f; overflow: hidden; position: relative; }
+  #powerFill { height: 100%; width: 0%; border-radius: 8px;
+    background: linear-gradient(90deg, #2ea86a 0%, #7fd45a 45%, #f2c618 68%, #e04850 92%); transition: width .03s linear; }
+  .tick { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.75); }
+  .tick span { position: absolute; top: -1px; left: 4px; font-size: 10px; color: #eaf2fb; text-shadow: 0 1px 2px #000; }
+  .spinBtns { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #9db8d2; }
+  #sweepMeter { font-size: 13px; color: #9db8d2; min-width: 150px; }
+  #sweepMeter b { color: #7fd4ff; }
+  #help { width: 100%; max-width: 1240px; margin-top: 8px; color: #8fa9c4; font-size: 12.5px; line-height: 1.55; }
+  #help b { color: #c6d9ec; }
+  #banner {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(6,16,30,.55); border-radius: 14px; z-index: 5;
+  }
+  #banner .card {
+    background: linear-gradient(160deg, #14304f, #0b1e33); border: 1px solid #3a6b99; border-radius: 16px;
+    padding: 28px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.6); max-width: 88%;
+  }
+  #banner h2 { font-size: 30px; margin-bottom: 8px; }
+  #banner p { color: #c6d9ec; margin-bottom: 16px; font-size: 16px; line-height: 1.5; }
+  #banner button { font-size: 16px; padding: 10px 26px; background: #b3232a; border-color: #e04850; font-weight: 700; }
+  @media (max-width: 720px) {
+    h1 { font-size: 20px; } .sub { display: none; }
+    table.ends th, table.ends td { padding: 2px 5px; min-width: 26px; font-size: 12px; }
+    #status { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🥌 Curling <span class="ice">Clash</span></h1>
+  <div class="sub">You are <b style="color:#ff8b96">Red</b> · 8 ends · 8 stones each · closest to the button scores</div>
+  <div class="spacer"></div>
+  <button id="muteBtn" title="Toggle sound (M)">🔊 Sound</button>
+  <button id="restartBtn" title="Restart match">↻ New match</button>
+</header>
+
+<div id="scoreboard">
+  <table class="ends" id="endsTable"></table>
+  <div>
+    <div id="status">Loading…</div>
+    <div class="stones-left" id="stonesLeft"></div>
+  </div>
+</div>
+
+<div id="wrap">
+  <canvas id="game" width="1240" height="560"></canvas>
+  <div id="banner"><div class="card">
+    <h2 id="bannerTitle"></h2><p id="bannerText"></p>
+    <button id="bannerBtn">Continue</button>
+  </div></div>
+</div>
+
+<div id="hud">
+  <div id="powerWrap">
+    <div id="powerLabel"><span>DELIVERY WEIGHT — hold mouse / SPACE, release to throw</span><span id="powerPct">0%</span></div>
+    <div id="powerBar"><div id="powerFill"></div>
+      <div class="tick" style="left:52%"><span>guard</span></div>
+      <div class="tick" style="left:62%"><span>draw</span></div>
+      <div class="tick" style="left:82%"><span>takeout</span></div>
+    </div>
+  </div>
+  <div class="spinBtns">Curl:
+    <button id="spinL" title="Curl left (Q)">↩ Left</button>
+    <button id="spinR" title="Curl right (E)">Right ↪</button>
+  </div>
+  <div id="sweepMeter">Sweep: <b id="sweepVal">—</b></div>
+</div>
+
+<div id="help">
+  <b>How to play:</b> move the mouse to aim (←/→ fine-tune), <b>Q/E</b> choose curl direction,
+  hold <b>mouse button or SPACE</b> to charge weight and release to deliver.
+  While your stone slides, <b>sweep</b> by shaking the mouse fast, holding <b>S</b>, or dragging on touch —
+  sweeping melts the ice film so the stone runs <b>farther and straighter</b>.
+  Knock yellow stones out (takeout), hide behind guards, and finish closest to the centre button.
+  The team scoring last loses the hammer 🔨 (last stone). Stones stopping short of the hog line or leaving the sheet are removed.
+</div>
+
+<script src="js/physics.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
